@@ -1,0 +1,195 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AUCTIONX IPL</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080d19;color:white;font-family:Arial,sans-serif}
+header{padding:22px 16px;background:#111b30;text-align:center;border-bottom:2px solid #e6ae36}
+header h1{margin:0;color:#f6bd45;font-size:30px}
+header p{color:#aebbd0;margin:7px}
+.container{max-width:1000px;margin:auto;padding:16px}
+.panel{background:#131e32;border:1px solid #293b59;border-radius:15px;padding:17px;margin:15px 0}
+h2{font-size:20px;color:#f6bd45;margin-top:0}
+input,select,button{padding:12px;border-radius:9px;border:1px solid #40516c;background:#0b1425;color:white;font-size:15px}
+button{background:#e9ad36;color:#101522;font-weight:bold;border:0;cursor:pointer}
+button:disabled{opacity:.4}
+.teams{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.team{background:#1b2941;border:1px solid #354867;padding:12px;border-radius:12px}
+.team strong{display:block;margin-bottom:7px}
+.team small{color:#b8c6dc}
+.players{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.player{background:#1b2941;padding:13px;border-radius:12px;border:1px solid #354867}
+.player h3{margin:0 0 7px}
+.muted{color:#aebbd0;font-size:13px}
+.big{font-size:30px;color:#f6bd45;font-weight:bold;margin:12px 0}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+.actions button{flex:1}
+.status{color:#7fe0a0;font-weight:bold}
+footer{text-align:center;padding:25px;color:#8290a8}
+@media(max-width:480px){
+.teams,.players{grid-template-columns:1fr}
+header h1{font-size:25px}
+}
+</style>
+</head>
+<body>
+<header>
+<h1>🏏 AUCTIONX IPL</h1>
+<p>THE ULTIMATE IPL MEGA AUCTION</p>
+</header>
+
+<main class="container">
+<div class="panel">
+<h2>🏆 Auction Control</h2>
+<input id="room" placeholder="Enter room name" style="width:100%">
+<div class="actions">
+<button onclick="createRoom()">Create Room</button>
+<button onclick="startAuction()">Start Auction</button>
+</div>
+<p id="roomStatus" class="status">Create your auction room to begin.</p>
+</div>
+
+<div class="panel">
+<h2>🔥 Live Bidding</h2>
+<p class="muted">CURRENT PLAYER</p>
+<h2 id="playerName" style="color:white">Virat Kohli</h2>
+<p id="playerInfo" class="muted">India • Batter</p>
+<div class="big" id="bid">₹2.00 Cr</div>
+<p>Highest bidder: <strong id="highest">No team yet</strong></p>
+<label for="teamSelect">Select bidding team</label>
+<select id="teamSelect" style="width:100%;margin-top:8px"></select>
+<div class="actions">
+<button onclick="placeBid()">⬆ Place Bid (+ ₹0.25 Cr)</button>
+<button onclick="sellPlayer()">🔨 Sell Player</button>
+<button onclick="nextPlayer()">Next Player →</button>
+</div>
+<p id="message" class="status"></p>
+</div>
+
+<div class="panel">
+<h2>🏟️ IPL Teams & Purse</h2>
+<div class="teams" id="teams"></div>
+</div>
+
+<div class="panel">
+<h2>👥 Available Players</h2>
+<div class="players" id="players"></div>
+</div>
+</main>
+
+<footer>AUCTIONX IPL • Made for Cricket Fans 🏏</footer>
+
+<script>
+const teams=[
+{name:"CSK",purse:120,players:[]},
+{name:"MI",purse:120,players:[]},
+{name:"RCB",purse:120,players:[]},
+{name:"KKR",purse:120,players:[]},
+{name:"SRH",purse:120,players:[]},
+{name:"RR",purse:120,players:[]},
+{name:"DC",purse:120,players:[]},
+{name:"PBKS",purse:120,players:[]},
+{name:"GT",purse:120,players:[]},
+{name:"LSG",purse:120,players:[]}
+];
+
+const players=[
+{name:"Virat Kohli",role:"Batter",country:"India",price:2},
+{name:"Rohit Sharma",role:"Batter",country:"India",price:2},
+{name:"Jasprit Bumrah",role:"Bowler",country:"India",price:2},
+{name:"MS Dhoni",role:"Wicketkeeper",country:"India",price:1},
+{name:"Hardik Pandya",role:"All-rounder",country:"India",price:2},
+{name:"Suryakumar Yadav",role:"Batter",country:"India",price:2},
+{name:"Rashid Khan",role:"Bowler",country:"Afghanistan",price:2},
+{name:"Jos Buttler",role:"Wicketkeeper",country:"England",price:2},
+{name:"Ravindra Jadeja",role:"All-rounder",country:"India",price:2},
+{name:"Shubman Gill",role:"Batter",country:"India",price:2},
+{name:"Rishabh Pant",role:"Wicketkeeper",country:"India",price:2},
+{name:"Trent Boult",role:"Bowler",country:"New Zealand",price:2}
+];
+
+let current=0,bid=2,highest=null,sold=[];
+
+function createRoom(){
+let name=document.getElementById("room").value.trim();
+if(!name){alert("Enter a room name first");return}
+document.getElementById("roomStatus").textContent="Demo room created: "+name+" (This device only)";
+}
+
+function startAuction(){
+document.getElementById("message").textContent="Auction started!";
+showPlayer();
+}
+
+function showPlayer(){
+if(current>=players.length){
+document.getElementById("playerName").textContent="Auction Complete!";
+return;
+}
+let p=players[current];
+bid=p.price;highest=null;
+document.getElementById("playerName").textContent=p.name;
+document.getElementById("playerInfo").textContent=p.country+" • "+p.role;
+document.getElementById("bid").textContent="₹"+bid.toFixed(2)+" Cr";
+document.getElementById("highest").textContent="No team yet";
+}
+
+function placeBid(){
+let index=Number(document.getElementById("teamSelect").value);
+let team=teams[index];
+if(!team)return;
+if(team.purse<bid+0.25){alert("Not enough purse!");return}
+bid+=0.25;highest=index;
+document.getElementById("bid").textContent="₹"+bid.toFixed(2)+" Cr";
+document.getElementById("highest").textContent=team.name;
+}
+
+function sellPlayer(){
+if(highest===null){alert("No team has placed a bid!");return}
+let team=teams[highest];
+team.purse-=bid;
+team.players.push(players[current].name);
+sold.push(players[current].name);
+document.getElementById("message").textContent=players[current].name+" sold to "+team.name+" for ₹"+bid.toFixed(2)+" Cr!";
+renderTeams();renderPlayers();
+current++;showPlayer();
+}
+
+function nextPlayer(){
+current++;
+if(current>=players.length){
+document.getElementById("playerName").textContent="Auction Complete!";
+document.getElementById("playerInfo").textContent="All demo players completed";
+return;
+}
+showPlayer();
+}
+
+function renderTeams(){
+document.getElementById("teams").innerHTML=teams.map(t=>
+`<div class="team"><strong>${t.name}</strong>
+<small>Purse: ₹${t.purse.toFixed(2)} Cr</small><br>
+<small>Players: ${t.players.length}</small></div>`
+).join("");
+document.getElementById("teamSelect").innerHTML=teams.map((t,i)=>
+`<option value="${i}">${t.name}</option>`).join("");
+}
+
+function renderPlayers(){
+document.getElementById("players").innerHTML=players.map((p,i)=>
+`<div class="player"><h3>${p.name}</h3>
+<div class="muted">${p.country} • ${p.role}</div>
+<div class="muted">${sold.includes(p.name)?"SOLD":"Available"}</div></div>`
+).join("");
+}
+
+renderTeams();
+renderPlayers();
+showPlayer();
+</script>
+</body>
+</html>
